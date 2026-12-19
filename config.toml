@@ -22,3 +22,9 @@ duration_slack_sec = 3.0
 
 [paths]
 output_dir = "output"
+
+[watch]                    # mode "Tunggu dari AI Studio" (app/watcher.py)
+downloads_dir = ""         # kosong = %USERPROFILE%\Downloads
+pattern = "Generated Audio*.wav"
+stable_sec = 2.0           # ukuran file harus tetap selama ini sebelum diambil
+poll_sec = 0.5
