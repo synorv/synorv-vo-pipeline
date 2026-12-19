@@ -1,0 +1,12 @@
+# PyTorch CPU dipasang terpisah lebih dulu:
+#   .venv\Scripts\pip install torch --index-url https://download.pytorch.org/whl/cpu
+stable-ts
+faster-whisper
+google-genai
+gradio
+watchdog
+keyring
+pytest
+tomli-w
+soundfile
+soxr
