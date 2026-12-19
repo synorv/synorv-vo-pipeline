@@ -8,7 +8,7 @@ import tomllib
 import unicodedata
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from app.paths import ROOT  # noqa: E402  (repo saat pengembangan, %LOCALAPPDATA% saat terpasang)
 DEFAULT_OUTPUT = "output"
 
 

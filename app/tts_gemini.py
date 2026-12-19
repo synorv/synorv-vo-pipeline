@@ -23,7 +23,7 @@ from pathlib import Path
 from app import project
 from app.eljson import strip_audio_tags
 
-ROOT = Path(__file__).resolve().parent.parent
+from app.paths import ROOT  # noqa: E402  (repo saat pengembangan, %LOCALAPPDATA% saat terpasang)
 PRESETS_DIR = ROOT / "presets"
 KEYRING_SERVICE = "synorv-vo-pipeline"
 KEYRING_USER = "gemini_api_key"

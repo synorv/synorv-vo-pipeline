@@ -23,7 +23,7 @@ from watchdog.observers import Observer
 
 from app import eljson, project
 
-ROOT = Path(__file__).resolve().parent.parent
+from app.paths import ROOT  # noqa: E402  (repo saat pengembangan, %LOCALAPPDATA% saat terpasang)
 DEFAULTS = {
     "downloads_dir": "",            # kosong = %USERPROFILE%\Downloads
     "pattern": "Generated Audio*.wav",

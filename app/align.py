@@ -18,7 +18,7 @@ import soxr
 
 from app import eljson
 
-ROOT = Path(__file__).resolve().parent.parent
+from app.paths import ROOT  # noqa: E402  (repo saat pengembangan, %LOCALAPPDATA% saat terpasang)
 SR = 16000
 DEFAULTS = {
     "model": "medium", "backend": "faster-whisper", "language": "id", "models_dir": "models",

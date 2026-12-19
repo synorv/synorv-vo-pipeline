@@ -17,7 +17,7 @@ from typing import Callable
 
 import gradio as gr
 
-from app import eljson, project, settings, tts_gemini as tts, watcher
+from app import eljson, models, paths, project, settings, tts_gemini as tts, watcher
 
 APP_NAME = "SYNORV VO Pipeline"
 KEY_URL = "https://aistudio.google.com/apikey"
@@ -80,14 +80,54 @@ def save_naskah(folder: Path | str | None, title: str, naskah: str, base: Path |
     return project.new_project((title or "").strip() or auto_title(naskah), naskah, base=base)
 
 
-def run_align(folder: Path, align_fn: Callable | None = None) -> dict:
-    """Alignment WAV di folder proyek -> <slug>.wav.json (+ meta)."""
+def model_status() -> str:
+    from app.align import load_config
+    c = load_config()
+    ok = models.is_cached(c["model"], c["backend"], c["models_dir"])
+    size = models.APPROX_MB.get(c["model"], "?")
+    return (f"Model alignment **{c['model']}**: " +
+            ("✅ sudah terunduh." if ok else f"⬇ belum diunduh (±{size} MB, sekali saja; otomatis saat "
+             "timestamp pertama dibuat, atau klik tombol di bawah)."))
+
+
+def ensure_model(progress: models.Progress | None = None) -> None:
+    from app.align import load_config
+    c = load_config()
+    models.ensure(c["model"], c["backend"], c["models_dir"], progress=progress)
+
+
+def _gr_progress(progress) -> models.Progress:
+    return lambda frac, msg: progress(frac, desc=msg)
+
+
+def lan_urls(port: int) -> list[str]:
+    """Alamat yang bisa dibuka dari HP di WiFi yang sama (IP IPv4 lokal)."""
+    import socket
+    ips: set[str] = set()
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))  # tidak mengirim apa pun; hanya memilih antarmuka
+            ips.add(s.getsockname()[0])
+    except OSError:
+        pass
+    try:
+        ips.update(i[4][0] for i in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET))
+    except OSError:
+        pass
+    ips = {i for i in ips if not i.startswith(("127.", "169.254."))}
+    return [f"http://{ip}:{port}" for ip in sorted(ips)]
+
+
+def run_align(folder: Path, align_fn: Callable | None = None,
+              progress: models.Progress | None = None) -> dict:
+    """Alignment WAV di folder proyek -> <slug>.wav.json (+ meta). Model diunduh dulu bila belum ada."""
     folder = Path(folder)
     wav = project.audio_path(folder)
     if not wav.exists():
         raise ValueError("Belum ada audio di proyek ini.")
     naskah = eljson.strip_audio_tags((folder / "naskah.txt").read_text(encoding="utf-8"))
     if align_fn is None:
+        ensure_model(progress)
         from app.align import align as align_fn
     t0 = time.perf_counter()
     data = align_fn(wav, naskah)
@@ -137,6 +177,19 @@ def start_watch(folder: Path, align_fn: Callable | None = None) -> dict:
 
     def on_done(res, err) -> None:
         rec["result"], rec["error"], rec["done"] = res, err, True
+
+    if align_fn is None:
+        def align_fn(wav, naskah):  # unduh model dulu (sekali), progres per 10% ke log
+            last = [-1]
+
+            def prog(frac, msg):
+                step = -2 if frac is None else int(frac * 10)
+                if step != last[0] and (frac is not None or last[0] < 0):
+                    last[0] = step
+                    on_status(msg)
+            ensure_model(prog)
+            from app.align import align
+            return align(wav, naskah)
 
     rec["watcher"] = watcher.AudioWatcher(folder, align_fn=align_fn, on_status=on_status,
                                           on_done=on_done).start()
@@ -255,7 +308,7 @@ def build(cfg_ui: dict | None = None):
             gr.Markdown("### Umum")
             m_tts = gr.Dropdown(TTS_MODELS, value=tcfg.get("model", TTS_MODELS[0]), allow_custom_value=True,
                                 label="Model TTS (jangan gemini-3.8-*: membaca arahan preset)")
-            m_al = gr.Dropdown(ALIGN_MODELS, value=acfg.get("model", "medium"),
+            m_al = gr.Dropdown(ALIGN_MODELS, value=acfg.get("model", "medium"), allow_custom_value=True,
                                label="Model alignment (medium = akurat; small/base lebih cepat tapi kurang tepat)")
             dl_dir = gr.Textbox(value=wcfg.get("downloads_dir", ""), label="Folder Downloads",
                                 placeholder=str(watcher.downloads_dir({"downloads_dir": ""})))
@@ -264,6 +317,14 @@ def build(cfg_ui: dict | None = None):
                               label="Bisa dibuka dari HP di WiFi yang sama (berlaku setelah restart)")
             set_save = gr.Button("Simpan pengaturan", variant="primary")
             set_msg = gr.Markdown()
+            gr.Markdown("### Model alignment")
+            mstat = gr.Markdown(model_status())
+            m_dl = gr.Button("⬇ Unduh model sekarang")
+            gr.Markdown("### Buka dari HP\n" + (
+                "Aktif. Di HP (WiFi yang sama) buka: " + ", ".join(f"<{u}>" for u in lan_urls(cfg_ui["port"]))
+                if cfg_ui.get("lan_active") else
+                "Mati. Centang *Bisa dibuka dari HP* di atas, simpan, lalu buka ulang aplikasi. "
+                "Saat pertama, izinkan akses di jendela Windows Firewall (jaringan Private)."))
 
         # --- Preset suara ---
         with gr.Tab("Preset suara"):
@@ -286,7 +347,8 @@ def build(cfg_ui: dict | None = None):
         with gr.Tab("Tentang"):
             gr.Markdown(f"## {APP_NAME}\nAlat lokal: naskah → WAV (Gemini TTS atau Google AI Studio) → "
                         "`.wav.json` timestamp per kata, format sama dengan ElevenLabs Speech-to-Text. "
-                        "Berjalan di CPU; tiap pengguna memakai API key Google miliknya sendiri.")
+                        "Berjalan di CPU; tiap pengguna memakai API key Google miliknya sendiri.\n\n"
+                        f"Folder data: `{paths.ROOT}`  \nFolder output: `{project.output_dir()}`")
 
         # ===== handler Proyek =====
         paste_btn.click(None, inputs=naskah, outputs=naskah, js=(
@@ -299,7 +361,7 @@ def build(cfg_ui: dict | None = None):
 
         new_btn.click(on_new, folder_s, outs + [title, naskah])
 
-        def on_tts(folder, title_v, naskah_v, preset_v):
+        def on_tts(folder, title_v, naskah_v, preset_v, progress=gr.Progress()):
             lg: list[str] = []
             try:
                 stop_watch(folder)
@@ -321,7 +383,7 @@ def build(cfg_ui: dict | None = None):
                     return
                 lg.append("Alignment berjalan … (pertama kali bisa lama: memuat model)")
                 yield view(folder, lg)
-                r = run_align(folder)
+                r = run_align(folder, progress=_gr_progress(progress))
                 lg.append(f"JSON selesai ({r['align_sec']} dtk) · validator: "
                           f"{'OK' if not r['errors'] else r['errors']}")
             except (tts.TTSError, ValueError, OSError) as e:
@@ -360,13 +422,13 @@ def build(cfg_ui: dict | None = None):
 
         gr.Timer(1.0).tick(on_tick, folder_s, outs, show_progress="hidden")
 
-        def on_align(folder):
+        def on_align(folder, progress=gr.Progress()):
             lg = ["Alignment berjalan …"]
             yield view(folder, lg)
             try:
                 if not folder:
                     raise ValueError("Belum ada proyek.")
-                r = run_align(Path(folder))
+                r = run_align(Path(folder), progress=_gr_progress(progress))
                 lg.append(f"JSON selesai ({r['align_sec']} dtk) · validator: "
                           f"{'OK' if not r['errors'] else r['errors']}")
             except (ValueError, OSError, RuntimeError) as e:
@@ -439,6 +501,17 @@ def build(cfg_ui: dict | None = None):
                 return f"GAGAL: {e}", key_status()
 
         set_save.click(on_set_save, [m_tts, m_al, dl_dir, out_dir, lan], [set_msg, kstat])
+        set_save.click(model_status, None, mstat)
+
+        def on_m_dl(progress=gr.Progress()):
+            try:
+                ensure_model(_gr_progress(progress))
+            except RuntimeError as e:
+                return f"GAGAL: {e}"
+            return model_status()
+
+        m_dl.click(on_m_dl, None, mstat)
+        demo.load(model_status, None, mstat)  # status terkini tiap halaman dibuka
 
         # ===== handler Preset =====
         def on_p_pick(name):
@@ -496,6 +569,7 @@ def build(cfg_ui: dict | None = None):
 
 
 def main(argv: list[str] | None = None) -> int:
+    paths.ensure_data_dir()
     cfg = ui_config()
     p = argparse.ArgumentParser(description=APP_NAME)
     p.add_argument("--lan", action="store_true", help="bisa dibuka dari perangkat lain di jaringan yang sama")
@@ -503,7 +577,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-browser", action="store_true")
     a = p.parse_args(argv)
     lan = a.lan or bool(cfg["lan"])
-    demo = build()
+    cfg["lan_active"] = lan
+    demo = build(cfg)
+    print(f"{APP_NAME} — buka http://127.0.0.1:{a.port}")
+    if lan:
+        for u in lan_urls(a.port):
+            print(f"  dari HP (WiFi sama): {u}")
     demo.queue().launch(
         server_name="0.0.0.0" if lan else "127.0.0.1", server_port=a.port, inbrowser=not a.no_browser,
         allowed_paths=[str(project.output_dir()), str(tts.PRESETS_DIR)], footer_links=[])

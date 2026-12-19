@@ -1,0 +1,2 @@
+# Hanya untuk membangun installer (build.bat), tidak dibutuhkan untuk menjalankan aplikasi.
+pyinstaller
