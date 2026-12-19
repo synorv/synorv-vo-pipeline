@@ -29,7 +29,7 @@ KEYRING_SERVICE = "synorv-vo-pipeline"
 KEYRING_USER = "gemini_api_key"
 SAMPLE_RATE = 24000
 DEFAULTS = {
-    "model": "gemini-3.8-flash-tts",
+    "model": "gemini-3.1-flash-tts-preview",
     "daily_limit": 10,          # perkiraan kuota free tier per key per hari
     "words_per_sec": 2.4,       # kecepatan bicara perkiraan (bahasa Indonesia)
     "max_duration_ratio": 1.6,  # durasi > perkiraan × ini (+ toleransi) => "Periksa audio"
