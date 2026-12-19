@@ -48,8 +48,9 @@ def test_usage_counting(tmp_path):
     tts.record_usage("abc", False, p, d)
     tts.record_usage("xyz", True, p, d)
     assert tts.load_usage(p)["2026-12-19"]["abc"] == {"requests": 2, "ok": 1}
-    assert tts.remaining_today("abc", {"daily_limit": 10}, p, d) == 8
-    assert tts.remaining_today("abc", {"daily_limit": 10}, p, dt.date(2026, 12, 20)) == 10
+    assert tts.used_today("abc", p, d) == 2
+    assert tts.used_today("abc", p, dt.date(2026, 12, 20)) == 0
+    assert tts.usage_text("abc", p, d) == "00:00/19/12/2026 - 00:00/20/12/2026 jumlah penggunaan 2"
 
 
 def test_key_fingerprint_is_not_key():
@@ -113,8 +114,8 @@ def test_synthesize_writes_wav_and_counts(monkeypatch, tmp_path):
     models = _FakeModels(resp)
     _fake(monkeypatch, tmp_path, models)
     naskah = "[whispers] Halo semua, apa kabar hari ini?"
-    info = tts.synthesize(naskah, PRESET, tmp_path / "a.wav", cfg={"daily_limit": 10})
-    assert info["duration_sec"] == 2.0 and info["warning"] is None and info["remaining_today"] == 9
+    info = tts.synthesize(naskah, PRESET, tmp_path / "a.wav", cfg={})
+    assert info["duration_sec"] == 2.0 and info["warning"] is None and info["usage"].endswith("jumlah penggunaan 1")
     cfg = models.kwargs["config"]
     assert cfg.speech_config.voice_config.prebuilt_voice_config.voice_name == "Kore"
     assert "[whispers] Halo" in models.kwargs["contents"]
@@ -128,3 +129,31 @@ def test_synthesize_quota_error(monkeypatch, tmp_path):
     with pytest.raises(tts.QuotaError, match="AI Studio"):
         tts.synthesize("Halo.", PRESET, tmp_path / "a.wav")
     assert tts.load_usage(tmp_path / "usage.json")
+
+
+def _quota_exc(quota_id, retry=None):
+    from google.genai import errors
+    det = [{"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            "violations": [{"quotaMetric": "generativelanguage.googleapis.com/generate_requests",
+                            "quotaId": quota_id}]}]
+    if retry:
+        det.append({"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": retry})
+    return errors.ClientError(429, {"error": {"code": 429, "message": "quota",
+                                              "status": "RESOURCE_EXHAUSTED", "details": det}})
+
+
+def test_quota_message_per_minute():
+    msg = tts.quota_message(_quota_exc("GenerateRequestsPerMinutePerProjectPerModel-FreeTier", "37.2s"))
+    assert "per menit" in msg and "38 detik" in msg
+
+
+def test_quota_message_per_day_reset_time():
+    now = dt.datetime(2026, 12, 19, 12, 0, tzinfo=dt.timezone.utc)  # PST
+    msg = tts.quota_message(_quota_exc("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "5s"), now)
+    r = dt.datetime(2026, 12, 20, 8, 0, tzinfo=dt.timezone.utc).astimezone()
+    assert "harian" in msg and f"{r:%H:%M}, {r:%d/%m/%Y}" in msg and "AI Studio" in msg
+
+
+def test_next_quota_reset_summer_time():
+    now = dt.datetime(2026, 7, 1, 12, 0, tzinfo=dt.timezone.utc)  # PDT
+    assert tts.next_quota_reset(now) == dt.datetime(2026, 7, 2, 7, 0, tzinfo=dt.timezone.utc)

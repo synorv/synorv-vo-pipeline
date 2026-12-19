@@ -156,9 +156,7 @@ def key_status() -> str:
     if not key:
         return "Belum ada API key. Tanpa key, pakai mode **Tunggu dari AI Studio**."
     fp = tts.key_fingerprint(key)
-    cfg = tts.load_config()
-    return (f"Key tersimpan (sidik `{fp}`) · perkiraan sisa kuota hari ini: "
-            f"**{tts.remaining_today(fp, cfg)}/{cfg['daily_limit']}**")
+    return f"Key tersimpan (sidik `{fp}`) · pemakaian dari aplikasi ini: **{tts.usage_text(fp)}**"
 
 
 # ---------- pemantau AI Studio (registri per folder) ----------
@@ -374,9 +372,9 @@ def build(cfg_ui: dict | None = None):
                     f.unlink(missing_ok=True)  # audio baru -> timestamp lama tidak berlaku
                 info = tts.synthesize(naskah_v, p, wav)
                 project.write_meta(folder, source="gemini", preset=preset_v,
-                                   **{k: v for k, v in info.items() if k != "remaining_today"})
+                                   **{k: v for k, v in info.items() if k != "usage"})
                 lg.append(f"Audio {info['duration_sec']} dtk ({info['tts_sec']} dtk proses) · "
-                          f"perkiraan sisa kuota: {info['remaining_today']}")
+                          f"{info['usage']}")
                 if info["warning"]:
                     lg.append(f"PERIKSA AUDIO: {info['warning']} JSON belum dibuat.")
                     yield view(folder, lg)
@@ -555,8 +553,7 @@ def build(cfg_ui: dict | None = None):
             p = _preset_from(*vals)
             try:
                 info = tts.make_sample(name or "contoh", p)
-                return (f"Contoh dibuat ({info['duration_sec']} dtk) · sisa kuota perkiraan "
-                        f"{info['remaining_today']}", str(info["wav"]), gr.update(visible=False))
+                return (f"Contoh dibuat ({info['duration_sec']} dtk) · {info['usage']}", str(info["wav"]), gr.update(visible=False))
             except tts.TTSError as e:
                 return f"GAGAL: {e}", None, gr.update(visible=False)
 

@@ -82,7 +82,7 @@ def test_sample_cache_invalidates_on_change(tmp_path, monkeypatch):
     def fake_synth(naskah, preset, out_wav, key=None, cfg=None):
         calls.append(naskah)
         _write_wav(out_wav)
-        return {"duration_sec": 1.0, "remaining_today": 9}
+        return {"duration_sec": 1.0, "usage": "x"}
 
     monkeypatch.setattr(tts, "synthesize", fake_synth)
     cfg = {"model": "m1"}

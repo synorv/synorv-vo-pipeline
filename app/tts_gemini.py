@@ -31,7 +31,6 @@ KEYRING_USER = "gemini_api_key"
 SAMPLE_RATE = 24000
 DEFAULTS = {
     "model": "gemini-3.1-flash-tts-preview",
-    "daily_limit": 10,          # perkiraan kuota free tier per key per hari
     "words_per_sec": 2.4,       # kecepatan bicara perkiraan (bahasa Indonesia)
     "max_duration_ratio": 1.6,  # durasi > perkiraan × ini (+ toleransi) => "Periksa audio"
     "min_duration_ratio": 0.4,  # durasi < perkiraan × ini => audio terpotong?
@@ -212,12 +211,65 @@ def record_usage(fp: str, ok: bool, path: Path | None = None, today: dt.date | N
     return entry
 
 
-def remaining_today(fp: str, cfg: dict | None = None, path: Path | None = None,
-                    today: dt.date | None = None) -> int:
-    cfg = {**DEFAULTS, **(cfg or {})}
+def used_today(fp: str, path: Path | None = None, today: dt.date | None = None) -> int:
+    """Jumlah permintaan TTS dari aplikasi ini hari ini (tanggal lokal). Bukan angka dari Google."""
     day = (today or dt.date.today()).isoformat()
-    used = load_usage(path).get(day, {}).get(fp, {}).get("requests", 0)
-    return max(0, int(cfg["daily_limit"]) - used)
+    return load_usage(path).get(day, {}).get(fp, {}).get("requests", 0)
+
+
+def usage_text(fp: str, path: Path | None = None, today: dt.date | None = None) -> str:
+    """Mis. '00:00/19/12/2026 - 00:00/20/12/2026 jumlah penggunaan 3'."""
+    d = today or dt.date.today()
+    f = lambda x: f"00:00/{x:%d/%m/%Y}"  # noqa: E731
+    return f"{f(d)} - {f(d + dt.timedelta(days=1))} jumlah penggunaan {used_today(fp, path, d)}"
+
+
+# ---------- kuota habis (429): baca alasan dari Google ----------
+
+def _pacific_offset(t: dt.datetime) -> dt.timedelta:
+    """Offset waktu Pacific (aturan DST AS) untuk waktu UTC t, tanpa database zona waktu."""
+    def nth_sunday(year, month, n):
+        d = dt.date(year, month, 1)
+        d += dt.timedelta(days=(6 - d.weekday()) % 7)
+        return d + dt.timedelta(weeks=n - 1)
+    y = t.year
+    start = dt.datetime.combine(nth_sunday(y, 3, 2), dt.time(10), dt.timezone.utc)  # 02:00 PST
+    end = dt.datetime.combine(nth_sunday(y, 11, 1), dt.time(9), dt.timezone.utc)   # 02:00 PDT
+    return dt.timedelta(hours=-7 if start <= t < end else -8)
+
+
+def next_quota_reset(now: dt.datetime | None = None) -> dt.datetime:
+    """Kuota harian Gemini direset tengah malam waktu Pacific -> waktu lokal laptop."""
+    now = (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc)
+    pac = now + _pacific_offset(now)
+    midnight = dt.datetime.combine(pac.date() + dt.timedelta(days=1), dt.time(), dt.timezone.utc)
+    reset = midnight - _pacific_offset(midnight - dt.timedelta(hours=8))
+    return reset.astimezone()
+
+
+def quota_message(e: Exception, now: dt.datetime | None = None) -> str:
+    """Pesan jelas dari detail error 429 Google (QuotaFailure + RetryInfo)."""
+    details = getattr(e, "details", None) or {}
+    err = details.get("error", details) if isinstance(details, dict) else {}
+    ids, retry = [], None
+    for d in err.get("details", []) or []:
+        for v in d.get("violations", []) or []:
+            ids.append(str(v.get("quotaId", "")) + " " + str(v.get("quotaMetric", "")))
+        if d.get("retryDelay"):
+            try:
+                retry = float(str(d["retryDelay"]).rstrip("s"))
+            except ValueError:
+                pass
+    text = " ".join(ids).lower()
+    if "perday" in text or "per_day" in text:
+        r = next_quota_reset(now)
+        return (f"Kuota harian Gemini habis. Bisa dipakai lagi mulai pukul {r:%H:%M}, {r:%d/%m/%Y} "
+                "(tengah malam waktu Pacific). Sementara itu pakai mode 'Tunggu dari AI Studio'.")
+    if "perminute" in text or "per_minute" in text:
+        wait = f"{int(retry + 0.999)} detik" if retry else "1 menit"
+        return f"Batas per menit Gemini tercapai. Coba lagi dalam {wait}."
+    wait = f" Coba lagi dalam {int(retry + 0.999)} detik." if retry else ""
+    return f"Kuota Gemini habis/terbatas (429).{wait} Atau pakai mode 'Tunggu dari AI Studio'."
 
 
 # ---------- sintesis ----------
@@ -266,8 +318,7 @@ def synthesize(naskah: str, preset: dict, out_wav: Path, key: str | None = None,
     except errors.APIError as e:
         record_usage(fp, ok=False)
         if e.code == 429 or "RESOURCE_EXHAUSTED" in str(e):
-            raise QuotaError("Kuota Gemini TTS habis/terbatas (429). Coba lagi nanti, "
-                             "atau pakai mode 'Tunggu dari AI Studio'.") from None
+            raise QuotaError(quota_message(e)) from None
         raise TTSError(f"Gemini TTS gagal ({e.code}): {_short(e)}") from None
     except Exception as e:  # jaringan, dll.
         record_usage(fp, ok=False)
@@ -290,7 +341,7 @@ def synthesize(naskah: str, preset: dict, out_wav: Path, key: str | None = None,
     return {
         "tts_model": cfg["model"], "voice": preset["voice"], "duration_sec": round(duration, 2),
         "tts_sec": round(time.perf_counter() - t0, 1), "warning": check_duration(duration, naskah, cfg),
-        "remaining_today": remaining_today(fp, cfg),
+        "usage": usage_text(fp),
     }
 
 
@@ -382,9 +433,7 @@ def main(argv: list[str] | None = None) -> int:
                 print("Belum ada key.")
                 return 1
             fp = key_fingerprint(key)
-            today = load_usage().get(dt.date.today().isoformat(), {}).get(fp, {"requests": 0, "ok": 0})
-            print(f"Hari ini: {today['requests']} request ({today['ok']} berhasil), "
-                  f"perkiraan sisa {remaining_today(fp, load_config())}")
+            print(usage_text(fp))
             return 0
         if not a.naskah:
             p.error("butuh file naskah (atau --set-key / --test-key / --usage)")
@@ -403,9 +452,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Membuat audio ({name}, voice {preset['voice']}) -> {wav} ...")
         info = synthesize(naskah, preset, wav, cfg=cfg)
         project.write_meta(folder, preset=name, **{k: v for k, v in info.items()
-                                                   if k not in ("remaining_today",)})
+                                                   if k not in ("usage",)})
         print(f"OK {info['duration_sec']} dtk audio | {info['tts_sec']} dtk proses | "
-              f"perkiraan sisa kuota hari ini: {info['remaining_today']}")
+              f"{info['usage']}")
         if info["warning"]:
             print(f"PERIKSA AUDIO: {info['warning']}")
         if a.align:
