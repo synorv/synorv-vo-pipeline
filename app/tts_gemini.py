@@ -157,7 +157,8 @@ def _client(key: str | None):
     if not key:
         raise NoKeyError("API key Gemini belum diisi. Isi di Pengaturan (atau --set-key), "
                          "atau pakai mode 'Tunggu dari AI Studio'.")
-    return genai.Client(api_key=key), key
+    # model TTS hanya tersedia di v1beta (SDK 3.x memakai v1 secara bawaan)
+    return genai.Client(api_key=key, http_options={"api_version": "v1beta"}), key
 
 
 def test_key(key: str | None = None) -> str:
