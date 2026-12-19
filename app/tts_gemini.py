@@ -284,6 +284,60 @@ def synthesize(naskah: str, preset: dict, out_wav: Path, key: str | None = None,
     }
 
 
+# ---------- contoh suara preset ("Dengar contoh", di-cache) ----------
+
+SAMPLE_TEXT = ("Halo, ini contoh suara untuk preset ini. Kalau gaya bicaranya sudah pas, "
+               "preset ini siap dipakai untuk voice-over berikutnya.")
+VOICES = ("Zephyr", "Puck", "Charon", "Kore", "Fenrir", "Leda", "Orus", "Aoede", "Callirrhoe",
+          "Autonoe", "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib",
+          "Rasalgethi", "Laomedeia", "Achernar", "Alnilam", "Schedar", "Gacrux", "Pulcherrima",
+          "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat")
+
+
+def sample_path(name: str, folder: Path = PRESETS_DIR) -> Path:
+    return folder / f"{project.slugify(name)}.wav"
+
+
+def _sample_sig(preset: dict, model: str) -> str:
+    raw = json.dumps([model, SAMPLE_TEXT, *(str(preset.get(k, "")) for k in PRESET_FIELDS)],
+                     ensure_ascii=False)
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def _sig_path(folder: Path) -> Path:
+    return folder / "_samples.json"
+
+
+def cached_sample(name: str, preset: dict, cfg: dict | None = None,
+                  folder: Path = PRESETS_DIR) -> Path | None:
+    """WAV contoh bila ada DAN dibuat dari preset + model yang sama persis; selain itu None."""
+    cfg = {**load_config(), **(cfg or {})}
+    wav = sample_path(name, folder)
+    try:
+        sigs = json.loads(_sig_path(folder).read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        sigs = {}
+    if wav.exists() and sigs.get(wav.stem) == _sample_sig(preset, cfg["model"]):
+        return wav
+    return None
+
+
+def make_sample(name: str, preset: dict, key: str | None = None, cfg: dict | None = None,
+                folder: Path = PRESETS_DIR) -> dict:
+    """Buat contoh suara pendek (1 request kuota) dan simpan sebagai presets/<nama>.wav."""
+    cfg = {**load_config(), **(cfg or {})}
+    wav = sample_path(name, folder)
+    info = synthesize(SAMPLE_TEXT, preset, wav, key=key, cfg=cfg)
+    p = _sig_path(folder)
+    try:
+        sigs = json.loads(p.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        sigs = {}
+    sigs[wav.stem] = _sample_sig(preset, cfg["model"])
+    p.write_text(json.dumps(sigs, indent=2), encoding="utf-8")
+    return {**info, "wav": wav}
+
+
 # ---------- CLI ----------
 
 def main(argv: list[str] | None = None) -> int:

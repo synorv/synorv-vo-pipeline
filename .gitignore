@@ -8,3 +8,6 @@ __pycache__/
 models/
 .cache/
 huggingface/
+# contoh suara preset (dibuat dari UI, per pengguna)
+presets/*.wav
+presets/_samples.json

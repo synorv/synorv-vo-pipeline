@@ -133,3 +133,25 @@ def write(data: dict, path: str | Path) -> Path:
 
 def word_tokens(data: dict) -> Iterable[dict]:
     return [w for w in data["segments"][0]["words"] if w["text"] != " "]
+
+
+def _srt_time(t: float) -> str:
+    ms = int(round(max(0.0, t) * 1000))
+    h, ms = divmod(ms, 3_600_000)
+    m, ms = divmod(ms, 60_000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def to_srt(data: dict, max_words: int = 14) -> str:
+    """Ekspor opsional (SPEC §4.6): satu cue per kalimat, kalimat panjang dipecah per `max_words`."""
+    cues: list[list[dict]] = [[]]
+    for w in word_tokens(data):
+        cues[-1].append(w)
+        if w["text"].rstrip("\"')]»”’").endswith((".", "!", "?", "…")) or len(cues[-1]) >= max_words:
+            cues.append([])
+    out = []
+    for i, ws in enumerate(c for c in cues if c):
+        text = " ".join(w["text"] for w in ws)
+        out.append(f"{i + 1}\n{_srt_time(ws[0]['start_time'])} --> {_srt_time(ws[-1]['end_time'])}\n{text}\n")
+    return "\n".join(out)

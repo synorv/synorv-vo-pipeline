@@ -28,3 +28,8 @@ downloads_dir = ""         # kosong = %USERPROFILE%\Downloads
 pattern = "Generated Audio*.wav"
 stable_sec = 2.0           # ukuran file harus tetap selama ini sebelum diambil
 poll_sec = 0.5
+
+[ui]                       # app/ui.py (Gradio)
+lan = false                # true = bisa dibuka dari HP di WiFi yang sama (server_name 0.0.0.0); berlaku setelah restart
+port = 7860
+history = 20               # jumlah proyek terakhir di Riwayat
