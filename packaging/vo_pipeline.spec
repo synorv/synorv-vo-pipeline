@@ -3,7 +3,8 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
 ROOT = Path(SPECPATH).parent
-datas = [(str(ROOT / "config.toml"), "."), (str(ROOT / "presets" / "*.toml"), "presets")]
+datas = [(str(ROOT / "config.toml"), "."), (str(ROOT / "presets" / "*.toml"), "presets"),
+         (str(ROOT / "app" / "panduan.md"), "app")]
 hidden = ["app.align", "app.models", "app.watcher", "app.ui", "keyring.backends.Windows",
           "webview.platforms.edgechromium", "webview.platforms.winforms", "clr"]
 for pkg in ("gradio", "gradio_client", "safehttpx", "groovy", "whisper", "stable_whisper",

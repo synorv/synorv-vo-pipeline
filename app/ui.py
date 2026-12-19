@@ -80,6 +80,13 @@ def save_naskah(folder: Path | str | None, title: str, naskah: str, base: Path |
     return project.new_project((title or "").strip() or auto_title(naskah), naskah, base=base)
 
 
+def panduan_md() -> str:
+    try:
+        return (paths.BUNDLE / "app" / "panduan.md").read_text(encoding="utf-8")
+    except OSError:
+        return "Panduan tidak ditemukan."
+
+
 def model_status() -> str:
     from app.align import load_config
     c = load_config()
@@ -255,7 +262,7 @@ def build(cfg_ui: dict | None = None):
         with gr.Tab("Proyek"):
             with gr.Row():
                 with gr.Column(scale=3):
-                    gr.Markdown("### 1 · Naskah")
+                    gr.Markdown("### 1 · Naskah\n*Baru pertama kali? Buka tab **Panduan**.*")
                     with gr.Row():
                         title = gr.Textbox(label="Judul singkat (nama folder)", scale=3,
                                            placeholder="kosong = 6 kata pertama naskah")
@@ -341,6 +348,9 @@ def build(cfg_ui: dict | None = None):
             p_msg = gr.Markdown()
             p_audio = gr.Audio(label="Contoh suara", type="filepath", interactive=False)
         p_fields = [p_voice, p_prof, p_scene, p_notes, p_ctx]
+
+        with gr.Tab("Panduan"):
+            gr.Markdown(panduan_md())
 
         with gr.Tab("Tentang"):
             gr.Markdown(f"## {APP_NAME}\nAlat lokal: naskah → WAV (Gemini TTS atau Google AI Studio) → "

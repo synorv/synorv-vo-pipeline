@@ -116,3 +116,14 @@ def test_watch_registry_uses_watcher(tmp_path, monkeypatch):
 
 def test_build_ui_smoke():
     assert ui.build() is not None
+
+
+def test_panduan_lists_every_button():
+    import re
+    md = ui.panduan_md()
+    from pathlib import Path
+    src = Path(ui.__file__).read_text(encoding="utf-8")
+    for label in re.findall(r'gr\.Button\("([^"]+)"', src):
+        if label.startswith("Ya, buat contoh"):
+            continue  # konfirmasi Dengar contoh, dijelaskan di baris tombolnya
+        assert label in md, f"tombol '{label}' belum dijelaskan di Panduan"
