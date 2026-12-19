@@ -25,7 +25,8 @@ from app.eljson import strip_audio_tags
 
 from app.paths import ROOT  # noqa: E402  (repo saat pengembangan, %LOCALAPPDATA% saat terpasang)
 PRESETS_DIR = ROOT / "presets"
-KEYRING_SERVICE = "synorv-vo-pipeline"
+KEYRING_SERVICE = "vo-pipeline"
+OLD_KEYRING_SERVICE = "synorv-vo-pipeline"  # nama lama; dipindah otomatis
 KEYRING_USER = "gemini_api_key"
 SAMPLE_RATE = 24000
 DEFAULTS = {
@@ -123,7 +124,16 @@ def check_duration(duration: float, naskah: str, cfg: dict | None = None) -> str
 def get_key() -> str | None:
     import keyring
 
-    return keyring.get_password(KEYRING_SERVICE, KEYRING_USER)
+    key = keyring.get_password(KEYRING_SERVICE, KEYRING_USER)
+    if not key:  # pindahkan key dari nama layanan lama
+        key = keyring.get_password(OLD_KEYRING_SERVICE, KEYRING_USER)
+        if key:
+            keyring.set_password(KEYRING_SERVICE, KEYRING_USER, key)
+            try:
+                keyring.delete_password(OLD_KEYRING_SERVICE, KEYRING_USER)
+            except keyring.errors.PasswordDeleteError:
+                pass
+    return key
 
 
 def set_key(key: str) -> None:

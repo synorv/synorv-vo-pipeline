@@ -1,21 +1,23 @@
-; Inno Setup 6 — installer Windows SYNORV VO Pipeline (dibangun lewat build.bat setelah PyInstaller).
+; Inno Setup 6/7 — installer Windows VO Pipeline (dibangun lewat build.bat setelah PyInstaller).
 ; Dipasang per pengguna (tanpa hak admin). Model Whisper tidak dibundel: diunduh saat pertama dipakai.
-#define AppName "SYNORV VO Pipeline"
+#define AppName "VO Pipeline"
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
 
 [Setup]
-AppId={{6D3C2A0E-5B1F-4E8A-9C47-SYNORVVO0001}
+AppId={{3F1B7C52-9A4E-4D2B-8E61-0C5A7D9B2E14}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=SYNORV
+AppPublisher=VO Pipeline
+SetupIconFile=icon.ico
+UninstallDisplayIcon={app}\{#AppName}.exe
 DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=SYNORV-VO-Pipeline-Setup-{#AppVersion}
+OutputBaseFilename=VO-Pipeline-Setup-{#AppVersion}
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
@@ -46,5 +48,5 @@ Name: "{userdocs}\{#AppName}"
 [Run]
 Filename: "{app}\{#AppName}.exe"; Description: "Jalankan {#AppName} sekarang"; Flags: nowait postinstall skipifsilent
 
-; Data pengguna (%LOCALAPPDATA%\SYNORV VO Pipeline: config, preset, model) dan hasil di Documents
+; Data pengguna (%LOCALAPPDATA%\VO Pipeline: config, preset, model) dan hasil di Documents
 ; SENGAJA tidak dihapus saat uninstall. API key ada di Windows Credential Manager.

@@ -11,6 +11,8 @@ huggingface/
 # contoh suara preset (dibuat dari UI, per pengguna)
 presets/*.wav
 presets/_samples.json
+log.txt
+webview/
 # hasil build installer
 build/
 dist/

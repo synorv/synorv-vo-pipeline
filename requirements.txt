@@ -10,3 +10,4 @@ pytest
 tomli-w
 soundfile
 soxr
+pywebview

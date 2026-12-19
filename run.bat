@@ -1,5 +1,5 @@
 @echo off
-rem SYNORV VO Pipeline (dari kode sumber). Pertama kali: membuat .venv dan memasang dependensi.
+rem VO Pipeline (dari kode sumber). Pertama kali: membuat .venv dan memasang dependensi.
 rem Argumen diteruskan, mis.: run.bat --lan   (bisa dibuka dari HP di WiFi yang sama)
 setlocal
 cd /d "%~dp0"
@@ -10,8 +10,7 @@ if not exist ".venv\Scripts\python.exe" (
   ".venv\Scripts\pip.exe" install torch --index-url https://download.pytorch.org/whl/cpu || goto :gagal
   ".venv\Scripts\pip.exe" install -r requirements.txt || goto :gagal
 )
-".venv\Scripts\python.exe" -m app.ui %*
-if errorlevel 1 pause
+start "" ".venv\Scripts\pythonw.exe" -m app.desktop %*
 exit /b
 
 :gagal

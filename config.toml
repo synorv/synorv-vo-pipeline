@@ -1,4 +1,4 @@
-# Konfigurasi SYNORV VO Pipeline (tanpa rahasia; API key disimpan via keyring)
+# Konfigurasi VO Pipeline (tanpa rahasia; API key disimpan via keyring)
 
 [align]
 model = "medium"           # base / small / medium (medium dibutuhkan untuk lolos uji akurasi §7)

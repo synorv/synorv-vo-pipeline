@@ -2,9 +2,9 @@
 
 - Pengembangan: semua relatif ke folder repo (config.toml, presets/, output/, models/).
 - Terpasang (sys.frozen): folder program read-only, jadi data pengguna di
-  %LOCALAPPDATA%\\SYNORV VO Pipeline (config.toml, presets/, models/) dan hasil di
-  Documents\\SYNORV VO Pipeline. Saat pertama jalan, config.toml & preset bawaan disalin ke sana.
-- Variabel lingkungan SYNORV_HOME menimpa folder data (untuk uji/portable).
+  %LOCALAPPDATA%\\VO Pipeline (config.toml, presets/, models/) dan hasil di
+  Documents\\VO Pipeline. Saat pertama jalan, config.toml & preset bawaan disalin ke sana.
+- Variabel lingkungan VO_PIPELINE_HOME menimpa folder data (untuk uji/portable).
 """
 from __future__ import annotations
 
@@ -13,15 +13,15 @@ import shutil
 import sys
 from pathlib import Path
 
-APP_NAME = "SYNORV VO Pipeline"
+APP_NAME = "VO Pipeline"
 FROZEN = bool(getattr(sys, "frozen", False))
 # file bawaan (config.toml default, presets/*.toml): repo, atau folder _internal PyInstaller
 BUNDLE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 
 
 def _data_root() -> Path:
-    if os.environ.get("SYNORV_HOME"):
-        return Path(os.environ["SYNORV_HOME"])
+    if os.environ.get("VO_PIPELINE_HOME"):
+        return Path(os.environ["VO_PIPELINE_HOME"])
     if FROZEN:
         base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
         return Path(base) / APP_NAME

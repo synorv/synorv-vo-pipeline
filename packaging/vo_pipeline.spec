@@ -4,9 +4,10 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy
 
 ROOT = Path(SPECPATH).parent
 datas = [(str(ROOT / "config.toml"), "."), (str(ROOT / "presets" / "*.toml"), "presets")]
-hidden = ["app.align", "app.models", "app.watcher", "keyring.backends.Windows"]
+hidden = ["app.align", "app.models", "app.watcher", "app.ui", "keyring.backends.Windows",
+          "webview.platforms.edgechromium", "webview.platforms.winforms", "clr"]
 for pkg in ("gradio", "gradio_client", "safehttpx", "groovy", "whisper", "stable_whisper",
-            "faster_whisper", "tiktoken_ext", "hf_gradio"):
+            "faster_whisper", "tiktoken_ext", "hf_gradio", "webview"):
     datas += collect_data_files(pkg)
 for pkg in ("gradio", "gradio_client", "huggingface_hub", "safehttpx", "groovy", "stable-ts",
             "openai-whisper", "faster-whisper", "google-genai", "keyring", "torch", "tqdm",
@@ -29,6 +30,6 @@ a = Analysis(
     noarchive=False,
 )
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="SYNORV VO Pipeline",
-          console=True, icon=None, upx=False)
-coll = COLLECT(exe, a.binaries, a.datas, name="SYNORV VO Pipeline", upx=False)
+exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="VO Pipeline",
+          console=False, icon=str(ROOT / "packaging" / "icon.ico"), upx=False)
+coll = COLLECT(exe, a.binaries, a.datas, name="VO Pipeline", upx=False)

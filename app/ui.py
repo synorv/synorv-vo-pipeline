@@ -19,7 +19,7 @@ import gradio as gr
 
 from app import eljson, models, paths, project, settings, tts_gemini as tts, watcher
 
-APP_NAME = "SYNORV VO Pipeline"
+from app.paths import APP_NAME
 KEY_URL = "https://aistudio.google.com/apikey"
 AI_STUDIO_URL = "https://aistudio.google.com/generate-speech"
 TTS_MODELS = ["gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"]
@@ -568,7 +568,23 @@ def build(cfg_ui: dict | None = None):
     return demo
 
 
+def serve(cfg: dict, port: int, lan: bool, inbrowser: bool = False, block: bool = True):
+    """Jalankan server Gradio. block=False dipakai jendela aplikasi (app/desktop.py)."""
+    cfg["lan_active"] = lan
+    demo = build(cfg)
+    print(f"{APP_NAME} — http://127.0.0.1:{port}")
+    if lan:
+        for u in lan_urls(port):
+            print(f"  dari HP (WiFi sama): {u}")
+    demo.queue().launch(
+        server_name="0.0.0.0" if lan else "127.0.0.1", server_port=port, inbrowser=inbrowser,
+        prevent_thread_lock=not block, quiet=not block,
+        allowed_paths=[str(project.output_dir()), str(tts.PRESETS_DIR)], footer_links=[])
+    return demo
+
+
 def main(argv: list[str] | None = None) -> int:
+    """Mode pengembangan di browser. Aplikasi untuk pengguna: python -m app.desktop."""
     paths.ensure_data_dir()
     cfg = ui_config()
     p = argparse.ArgumentParser(description=APP_NAME)
@@ -576,16 +592,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--port", type=int, default=int(cfg["port"]))
     p.add_argument("--no-browser", action="store_true")
     a = p.parse_args(argv)
-    lan = a.lan or bool(cfg["lan"])
-    cfg["lan_active"] = lan
-    demo = build(cfg)
-    print(f"{APP_NAME} — buka http://127.0.0.1:{a.port}")
-    if lan:
-        for u in lan_urls(a.port):
-            print(f"  dari HP (WiFi sama): {u}")
-    demo.queue().launch(
-        server_name="0.0.0.0" if lan else "127.0.0.1", server_port=a.port, inbrowser=not a.no_browser,
-        allowed_paths=[str(project.output_dir()), str(tts.PRESETS_DIR)], footer_links=[])
+    serve(cfg, a.port, a.lan or bool(cfg["lan"]), inbrowser=not a.no_browser)
     return 0
 
 
