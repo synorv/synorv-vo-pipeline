@@ -1,0 +1,6 @@
+# Contoh preset netral. Salin setelan dari Google AI Studio yang sudah terbukti bagus.
+voice = "Puck"
+audio_profile = "Pembawa konten muda, ramah, dan bersemangat."
+scene = "Voice-over video Reels yang santai seperti mengobrol dengan teman."
+directors_notes = "Tempo agak cepat, nada ceria, beri penekanan pada fakta penting."
+sample_context = ""

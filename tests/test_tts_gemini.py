@@ -1,0 +1,130 @@
+import datetime as dt
+import wave
+
+import pytest
+
+from app import align, eljson, project, tts_gemini as tts
+
+PRESET = {"voice": "Kore", "audio_profile": "Narator", "scene": "", "directors_notes": "Tenang.",
+          "sample_context": ""}
+
+
+def test_strip_audio_tags():
+    assert eljson.strip_audio_tags("[whispers] Ada  orang\n[pause] baik.") == "Ada orang baik."
+    assert eljson.tokenize(eljson.strip_audio_tags("a [laughs]b")) == ["a", "b"]
+
+
+def test_build_prompt_skips_empty_fields_and_keeps_tags():
+    p = tts.build_prompt("[whispers] Halo semua.\n", PRESET)
+    assert "# AUDIO PROFILE: Narator" in p and "### DIRECTOR'S NOTES\nTenang." in p
+    assert "THE SCENE" not in p and "SAMPLE CONTEXT" not in p
+    assert p.endswith("#### TRANSCRIPT\n[whispers] Halo semua.")
+    assert "Kore" not in p  # voice lewat speech config
+
+
+def test_presets_shipped_are_valid():
+    names = tts.list_presets()
+    assert len(names) >= 2
+    for n in names:
+        assert tts.load_preset(n)["voice"]
+
+
+def test_save_and_load_preset(tmp_path):
+    tts.save_preset("Gaya Baru!", PRESET, tmp_path)
+    assert tts.load_preset("gaya-baru", tmp_path) == PRESET
+
+
+def test_check_duration():
+    naskah = " ".join(["kata"] * 24)  # perkiraan 10 dtk
+    assert tts.check_duration(10.0, naskah) is None
+    assert "melebihi" in tts.check_duration(25.0, naskah)
+    assert "terpotong" in tts.check_duration(2.0, naskah)
+
+
+def test_usage_counting(tmp_path):
+    p = tmp_path / "usage.json"
+    d = dt.date(2026, 12, 19)
+    tts.record_usage("abc", True, p, d)
+    tts.record_usage("abc", False, p, d)
+    tts.record_usage("xyz", True, p, d)
+    assert tts.load_usage(p)["2026-12-19"]["abc"] == {"requests": 2, "ok": 1}
+    assert tts.remaining_today("abc", {"daily_limit": 10}, p, d) == 8
+    assert tts.remaining_today("abc", {"daily_limit": 10}, p, dt.date(2026, 12, 20)) == 10
+
+
+def test_key_fingerprint_is_not_key():
+    fp = tts.key_fingerprint("AIzaSECRET")
+    assert len(fp) == 8 and "SECRET" not in fp
+
+
+def test_write_wav_format(tmp_path):
+    pcm = b"\x00\x00" * 24000
+    dur = tts.write_wav(pcm, tmp_path / "a.wav")
+    assert dur == pytest.approx(1.0)
+    with wave.open(str(tmp_path / "a.wav")) as w:
+        assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, 24000)
+    assert align.load_audio(tmp_path / "a.wav").shape == (16000,)
+
+
+def test_project_folder(tmp_path):
+    d = dt.date(2026, 12, 19)
+    f1 = project.new_project("Kenapa Harga Naik?", "naskah", tmp_path, d)
+    f2 = project.new_project("Kenapa Harga Naik?", "naskah", tmp_path, d)
+    assert f1.name == "2026-12-19_kenapa-harga-naik" and f2.name.endswith("-2")
+    assert project.audio_path(f1).name == "kenapa-harga-naik.wav"
+    project.write_meta(f1, voice="Kore")
+    project.write_meta(f1, duration_sec=3.2)
+    assert (f1 / "naskah.txt").read_text(encoding="utf-8") == "naskah"
+    assert "Kore" in (f1 / "meta.json").read_text() and "3.2" in (f1 / "meta.json").read_text()
+
+
+def test_synthesize_without_key(monkeypatch, tmp_path):
+    monkeypatch.setattr(tts, "get_key", lambda: None)
+    with pytest.raises(tts.NoKeyError):
+        tts.synthesize("Halo.", PRESET, tmp_path / "a.wav")
+
+
+class _FakeModels:
+    def __init__(self, resp=None, exc=None):
+        self.resp, self.exc, self.kwargs = resp, exc, None
+
+    def generate_content(self, **kw):
+        self.kwargs = kw
+        if self.exc:
+            raise self.exc
+        return self.resp
+
+
+def _fake(monkeypatch, tmp_path, models):
+    class C:
+        pass
+    c = C()
+    c.models = models
+    monkeypatch.setattr(tts, "_client", lambda key: (c, "AIzaFAKE"))
+    monkeypatch.setattr(tts, "_usage_path", lambda: tmp_path / "usage.json")
+
+
+def test_synthesize_writes_wav_and_counts(monkeypatch, tmp_path):
+    from google.genai import types
+
+    pcm = b"\x01\x00" * 24000 * 2
+    resp = types.GenerateContentResponse(candidates=[types.Candidate(content=types.Content(
+        parts=[types.Part(inline_data=types.Blob(data=pcm, mime_type="audio/L16;codec=pcm;rate=24000"))]))])
+    models = _FakeModels(resp)
+    _fake(monkeypatch, tmp_path, models)
+    naskah = "[whispers] Halo semua, apa kabar hari ini?"
+    info = tts.synthesize(naskah, PRESET, tmp_path / "a.wav", cfg={"daily_limit": 10})
+    assert info["duration_sec"] == 2.0 and info["warning"] is None and info["remaining_today"] == 9
+    cfg = models.kwargs["config"]
+    assert cfg.speech_config.voice_config.prebuilt_voice_config.voice_name == "Kore"
+    assert "[whispers] Halo" in models.kwargs["contents"]
+
+
+def test_synthesize_quota_error(monkeypatch, tmp_path):
+    from google.genai import errors
+
+    exc = errors.ClientError(429, {"error": {"code": 429, "message": "quota", "status": "RESOURCE_EXHAUSTED"}})
+    _fake(monkeypatch, tmp_path, _FakeModels(exc=exc))
+    with pytest.raises(tts.QuotaError, match="AI Studio"):
+        tts.synthesize("Halo.", PRESET, tmp_path / "a.wav")
+    assert tts.load_usage(tmp_path / "usage.json")

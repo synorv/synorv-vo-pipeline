@@ -11,3 +11,14 @@ onset_max_shift = 0.6      # geser mundur maksimum (detik)
 
 [align.align_options]      # diteruskan ke stable-ts model.align()
 suppress_silence = false
+
+[tts]
+model = "gemini-3.1-flash-tts-preview"
+daily_limit = 10           # perkiraan kuota free tier per key per hari (untuk tampilan sisa)
+words_per_sec = 2.4        # kecepatan bicara perkiraan, untuk pemeriksaan "Periksa audio"
+max_duration_ratio = 1.6   # durasi > perkiraan × rasio + slack => arahan mungkin ikut terbaca
+min_duration_ratio = 0.4   # durasi < perkiraan × rasio => audio terpotong
+duration_slack_sec = 3.0
+
+[paths]
+output_dir = "output"

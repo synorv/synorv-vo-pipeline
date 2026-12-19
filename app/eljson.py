@@ -2,11 +2,18 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Iterable, Sequence
 
 SPEAKER = {"id": "speaker_0", "name": "Speaker 0"}
 MIN_WORD_DUR = 0.02  # detik; kata tidak boleh berdurasi 0
+_TAG_RE = re.compile(r"\[[^\[\]\n]*\]")
+
+
+def strip_audio_tags(naskah: str) -> str:
+    """Hapus audio tag TTS ([whispers], [pause], ...) dari teks alignment & JSON (SPEC §4.3)."""
+    return " ".join(_TAG_RE.sub(" ", naskah).split())
 
 
 def normalize_text(naskah: str) -> str:

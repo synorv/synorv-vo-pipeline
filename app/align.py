@@ -167,6 +167,7 @@ def _snap_onsets(audio: np.ndarray, timings: list[tuple[float, float]],
 def align(audio_path: str | Path, naskah: str, cfg: dict | None = None) -> dict:
     """Jalankan alignment dan kembalikan dict format ElevenLabs."""
     cfg = {**load_config(), **(cfg or {})}
+    naskah = eljson.strip_audio_tags(naskah)
     tokens = eljson.tokenize(naskah)
     if not tokens:
         raise ValueError("Naskah kosong.")
@@ -195,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     if not a.audio.lower().endswith(".wav"):
         p.error("Hanya file WAV yang didukung.")
     cfg = {k: v for k, v in (("model", a.model), ("backend", a.backend)) if v}
-    naskah = Path(a.naskah).read_text(encoding="utf-8")
+    naskah = eljson.strip_audio_tags(Path(a.naskah).read_text(encoding="utf-8"))
     t0 = time.perf_counter()
     data = align(a.audio, naskah, cfg)
     errs = eljson.validate(data, naskah)

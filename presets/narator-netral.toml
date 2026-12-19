@@ -1,0 +1,6 @@
+# Contoh preset netral. Salin setelan dari Google AI Studio yang sudah terbukti bagus.
+voice = "Kore"
+audio_profile = "Narator dewasa berbahasa Indonesia, suara jernih dan hangat."
+scene = "Rekaman voice-over video edukasi pendek di studio yang tenang."
+directors_notes = "Tempo sedang, artikulasi jelas, intonasi natural. Jeda singkat di akhir kalimat."
+sample_context = ""
