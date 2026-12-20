@@ -1,4 +1,4 @@
-"""Mode AI Studio manual (SPEC §4.4): pantau folder Downloads untuk `Generated Audio*.wav` baru,
+"""Mode AI Studio manual: pantau folder Downloads untuk `Generated Audio*.wav` baru,
 pindahkan ke folder proyek aktif, lalu jalankan alignment -> <slug>.wav.json.
 
 CLI: python -m app.watcher naskah.txt [--judul X] [--downloads DIR] [--timeout 1800]

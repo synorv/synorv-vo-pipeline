@@ -1,4 +1,4 @@
-"""Baca/tulis config.toml dari halaman Pengaturan (SPEC §4.6) tanpa menghapus komentar.
+"""Baca/tulis config.toml dari halaman Pengaturan tanpa menghapus komentar.
 
 Hanya nilai skalar (str/int/float/bool) di tabel tingkat atas seperti [tts], [align], [watch].
 API key TIDAK PERNAH ditulis ke sini (lihat tts_gemini.set_key / keyring).

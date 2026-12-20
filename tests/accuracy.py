@@ -1,4 +1,4 @@
-"""Uji akurasi alignment vs fixture ElevenLabs (SPEC §7). Mencetak angka saja.
+"""Uji akurasi alignment vs fixture ElevenLabs. Mencetak angka saja.
 
 Jalankan: .venv\\Scripts\\python -m tests.accuracy [--model small] [--backend faster-whisper]
 """

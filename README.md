@@ -77,7 +77,7 @@ run.bat                                    # aplikasi berjendela (pertama kali m
 **Membuat installer**: `.venv\Scripts\pip install -r requirements-build.txt`, pasang
 [Inno Setup 6](https://jrsoftware.org/isdl.php), lalu `build.bat` →
 `dist\VO-Pipeline-Setup-1.0.0.exe`. Tanpa Inno Setup, folder `dist\VO Pipeline\` tetap
-bisa di-zip dan dijalankan langsung. Spesifikasi: `docs/SPEC.md`, status: `docs/PROGRESS.md`.
+bisa di-zip dan dijalankan langsung.
 
 Lisensi pihak ketiga: stable-ts & Whisper (MIT), faster-whisper (MIT), Gradio (Apache-2.0),
 PyTorch (BSD), google-genai (Apache-2.0).

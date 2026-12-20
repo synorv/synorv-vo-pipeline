@@ -1,4 +1,4 @@
-"""Folder proyek output (SPEC §5): output/<tanggal>_<slug>/{naskah.txt, <slug>.wav, meta.json}."""
+"""Folder proyek output: output/<tanggal>_<slug>/{naskah.txt, <slug>.wav, meta.json}."""
 from __future__ import annotations
 
 import datetime as dt

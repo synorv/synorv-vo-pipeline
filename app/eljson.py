@@ -1,4 +1,4 @@
-"""Penulis + validator JSON format ElevenLabs Speech-to-Text (SPEC §3)."""
+"""Penulis + validator JSON format ElevenLabs Speech-to-Text."""
 from __future__ import annotations
 
 import json
@@ -12,7 +12,7 @@ _TAG_RE = re.compile(r"\[[^\[\]\n]*\]|<[^<>\n]*>")  # [tag] Gemini 3.1/2.5, <tag
 
 
 def strip_audio_tags(naskah: str) -> str:
-    """Hapus audio tag TTS ([whispers], <short pause>, ...) dari teks alignment & JSON (SPEC §4.3)."""
+    """Hapus audio tag TTS ([whispers], <short pause>, ...) dari teks alignment & JSON."""
     return " ".join(_TAG_RE.sub(" ", naskah).split())
 
 
@@ -144,7 +144,7 @@ def _srt_time(t: float) -> str:
 
 
 def to_srt(data: dict, max_words: int = 14) -> str:
-    """Ekspor opsional (SPEC §4.6): satu cue per kalimat, kalimat panjang dipecah per `max_words`."""
+    """Ekspor opsional: satu cue per kalimat, kalimat panjang dipecah per `max_words`."""
     cues: list[list[dict]] = [[]]
     for w in word_tokens(data):
         cues[-1].append(w)

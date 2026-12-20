@@ -16,3 +16,8 @@ webview/
 # hasil build installer
 build/
 dist/
+# rekaman uji akurasi (konten pribadi, hanya lokal)
+tests/fixtures/*
+!tests/fixtures/.gitkeep
+# catatan kerja pribadi (tidak dipublikasikan)
+_lokal/

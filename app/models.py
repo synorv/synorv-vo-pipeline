@@ -1,4 +1,4 @@
-"""Unduh model alignment sekali saat pertama dipakai, dengan progres (SPEC §4.6, Fase 5).
+"""Unduh model alignment sekali saat pertama dipakai, dengan progres.
 
 Model Whisper tidak dibundel di installer. Progres dihitung dari ukuran folder cache yang
 bertambah dibanding total ukuran file di Hugging Face (tidak bergantung pada tqdm internal).

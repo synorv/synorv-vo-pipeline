@@ -43,6 +43,7 @@ def test_validator_catches_errors():
     assert eljson.validate(d)
 
 
+@pytest.mark.skipif(not (FIX / "sampel1.wav.json").exists(), reason="fixture lokal tidak tersedia")
 def test_fixture_schema_matches():
     """Kunci & struktur keluaran sama dengan fixture asli (tanpa membaca isi utuh)."""
     ref = json.loads((FIX / "sampel1.wav.json").read_text(encoding="utf-8"))

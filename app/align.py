@@ -1,4 +1,4 @@
-"""Forced alignment naskah <-> audio WAV memakai stable-ts (SPEC §4.2).
+"""Forced alignment naskah <-> audio WAV memakai stable-ts.
 
 CLI: python -m app.align audio.wav naskah.txt [--model small] [--backend faster-whisper]
 """

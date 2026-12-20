@@ -1,4 +1,4 @@
-"""Uji akurasi SPEC §7 terhadap fixture ElevenLabs (lambat: memuat model Whisper)."""
+"""Uji akurasi terhadap fixture ElevenLabs (lambat: memuat model Whisper)."""
 from pathlib import Path
 
 import pytest

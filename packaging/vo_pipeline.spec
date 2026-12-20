@@ -1,4 +1,4 @@
-# PyInstaller spec (onedir) — dibangun lewat build.bat. Model Whisper TIDAK dibundel (SPEC §4.6).
+# PyInstaller spec (onedir) — dibangun lewat build.bat. Model Whisper TIDAK dibundel.
 from pathlib import Path
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 

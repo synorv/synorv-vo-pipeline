@@ -1,4 +1,4 @@
-"""UI Gradio (SPEC §4.5, §4.6): naskah -> audio (Gemini / AI Studio) -> timestamp -> folder.
+"""UI Gradio: naskah -> audio (Gemini / AI Studio) -> timestamp -> folder.
 
 Jalankan: python -m app.ui [--lan] [--port 7860] [--no-browser]
 Fungsi tanpa Gradio (list_history, save_naskah, run_align, ...) dipisah agar bisa diuji.

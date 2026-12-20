@@ -5,7 +5,7 @@ model = "medium"           # base / small / medium (medium dibutuhkan untuk lolo
 backend = "faster-whisper" # faster-whisper / whisper
 language = "id"
 models_dir = "models"      # unduhan model Whisper (di-.gitignore)
-snap_onset = true          # koreksi awal kata ke onset suara (lihat PROGRESS.md)
+snap_onset = true          # koreksi awal kata ke onset suara
 onset_rel_db = 50.0        # ambang senyap = persentil-95 energi - nilai ini (dB)
 onset_max_shift = 0.6      # geser mundur maksimum (detik)
 

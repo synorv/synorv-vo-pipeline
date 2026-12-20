@@ -1,4 +1,4 @@
-"""Naskah -> WAV lewat Gemini TTS (SPEC §4.3).
+"""Naskah -> WAV lewat Gemini TTS.
 
 CLI:
   python -m app.tts_gemini --set-key                      # simpan API key ke Windows Credential Manager
