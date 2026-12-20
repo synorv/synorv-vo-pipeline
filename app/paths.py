@@ -1,4 +1,4 @@
-"""Lokasi file (Fase 5): mode pengembangan vs. aplikasi terpasang (PyInstaller).
+"""Lokasi file: mode pengembangan vs. aplikasi terpasang (PyInstaller).
 
 - Pengembangan: semua relatif ke folder repo (config.toml, presets/, output/, models/).
 - Terpasang (sys.frozen): folder program read-only, jadi data pengguna di

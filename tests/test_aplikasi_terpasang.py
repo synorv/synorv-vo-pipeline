@@ -1,4 +1,4 @@
-"""Fase 5: folder data aplikasi terpasang, unduh model dengan progres, alamat LAN."""
+"""Aplikasi terpasang: folder data, unduh model dengan progres, alamat LAN."""
 import tomllib
 from pathlib import Path
 

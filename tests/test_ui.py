@@ -1,4 +1,4 @@
-"""Uji Fase 4 tanpa model/jaringan: logika proyek UI, pengaturan, SRT, cache contoh suara."""
+"""Uji UI tanpa model/jaringan: logika proyek UI, pengaturan, SRT, cache contoh suara."""
 import json
 import time
 import tomllib
