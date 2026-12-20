@@ -9,7 +9,11 @@
 AppId={{3F1B7C52-9A4E-4D2B-8E61-0C5A7D9B2E14}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=VO Pipeline
+AppPublisher=SYNORV
+AppPublisherURL=https://synorv.com
+AppSupportURL=https://github.com/synorv/synorv-vo-pipeline/issues
+AppCopyright=Copyright (c) 2026 SYNORV
+VersionInfoCompany=SYNORV
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\{#AppName}.exe
 DefaultDirName={localappdata}\Programs\{#AppName}
