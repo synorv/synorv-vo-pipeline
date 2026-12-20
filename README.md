@@ -112,3 +112,7 @@ lalu jalankan `build.bat`. Hasilnya ada di folder `dist\`.
 ## Pustaka yang dipakai
 
 stable-ts dan Whisper (MIT), faster-whisper (MIT), Gradio (Apache-2.0), PyTorch (BSD), google-genai (Apache-2.0).
+
+## Lisensi
+
+MIT. Lihat [LICENSE](LICENSE).
