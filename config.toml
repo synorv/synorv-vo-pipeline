@@ -13,7 +13,7 @@ onset_max_shift = 0.6      # geser mundur maksimum (detik)
 suppress_silence = false
 
 [tts]
-model = "gemini-3.1-flash-tts-preview"  # JANGAN 3.8-*: membaca arahan preset (butuh API Interactions, lihat PROGRESS)
+model = "gemini-3.1-flash-tts-preview"  # 3.8-* lewat API Interactions (arahan = kolom Gaya preset)
 words_per_sec = 2.4        # kecepatan bicara perkiraan, untuk pemeriksaan "Periksa audio"
 max_duration_ratio = 1.6   # durasi > perkiraan × rasio + slack => arahan mungkin ikut terbaca
 min_duration_ratio = 0.4   # durasi < perkiraan × rasio => audio terpotong

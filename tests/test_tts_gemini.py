@@ -6,12 +6,13 @@ import pytest
 from app import align, eljson, project, tts_gemini as tts
 
 PRESET = {"voice": "Kore", "audio_profile": "Narator", "scene": "", "directors_notes": "Tenang.",
-          "sample_context": ""}
+          "sample_context": "", "style": ""}
 
 
 def test_strip_audio_tags():
     assert eljson.strip_audio_tags("[whispers] Ada  orang\n[pause] baik.") == "Ada orang baik."
     assert eljson.tokenize(eljson.strip_audio_tags("a [laughs]b")) == ["a", "b"]
+    assert eljson.strip_audio_tags("Halo <short pause> semua<laugh>.") == "Halo semua ."
 
 
 def test_build_prompt_skips_empty_fields_and_keeps_tags():
@@ -157,3 +158,40 @@ def test_quota_message_per_day_reset_time():
 def test_next_quota_reset_summer_time():
     now = dt.datetime(2026, 7, 1, 12, 0, tzinfo=dt.timezone.utc)  # PDT
     assert tts.next_quota_reset(now) == dt.datetime(2026, 7, 2, 7, 0, tzinfo=dt.timezone.utc)
+
+
+def test_build_style_38():
+    assert tts.build_style(PRESET) == "Narator Tenang."
+    assert tts.build_style({**PRESET, "style": " hangat,\n tenang "}) == "hangat, tenang"
+    assert tts.is_38("gemini-3.8-flash-lite-tts") and not tts.is_38("gemini-3.1-flash-tts-preview")
+
+
+def test_synthesize_38_uses_interactions(monkeypatch, tmp_path):
+    import base64, io
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(b"\x01\x00" * 48000)
+
+    class Audio:
+        data, mime_type, sample_rate = base64.b64encode(buf.getvalue()).decode(), "audio/wav", None
+
+    class Interactions:
+        kwargs = None
+
+        def create(self, **kw):
+            Interactions.kwargs = kw
+            return type("I", (), {"output_audio": Audio, "status": "completed"})()
+
+    class C:
+        interactions = Interactions()
+    monkeypatch.setattr(tts, "_client", lambda key: (C(), "AIzaFAKE"))
+    monkeypatch.setattr(tts, "_usage_path", lambda: tmp_path / "usage.json")
+    info = tts.synthesize("Halo <short pause> semua, apa kabar?", {**PRESET, "style": "ceria"},
+                          tmp_path / "a.wav", cfg={"model": "gemini-3.8-flash-tts"})
+    assert info["duration_sec"] == 2.0 and info["tts_model"] == "gemini-3.8-flash-tts"
+    kw = Interactions.kwargs
+    text = kw["input"][0]["content"][0]
+    assert text["text"] == "Halo <short pause> semua, apa kabar?"  # naskah saja, tanpa arahan
+    assert text["annotations"] == [{"type": "speech_metadata", "style": "ceria"}]
+    assert kw["generation_config"] == {"speech_config": [{"voice": "Kore"}]}

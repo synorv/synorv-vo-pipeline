@@ -36,7 +36,13 @@ DEFAULTS = {
     "min_duration_ratio": 0.4,  # durasi < perkiraan × ini => audio terpotong?
     "duration_slack_sec": 3.0,
 }
-PRESET_FIELDS = ("voice", "audio_profile", "scene", "directors_notes", "sample_context")
+PRESET_FIELDS = ("voice", "audio_profile", "scene", "directors_notes", "sample_context", "style")
+# Gemini 3.8 (API Interactions): naskah dibaca verbatim; arahan lewat speech_metadata.style.
+MODELS_38 = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts")
+
+
+def is_38(model: str) -> bool:
+    return str(model).startswith("gemini-3.8")
 
 
 class TTSError(RuntimeError):
@@ -103,6 +109,15 @@ def build_prompt(naskah: str, preset: dict) -> str:
         parts.append(f"### SAMPLE CONTEXT\n{preset['sample_context']}")
     parts.append(f"#### TRANSCRIPT\n{naskah.strip()}")
     return "\n\n".join(parts)
+
+
+def build_style(preset: dict) -> str:
+    """Arahan gaya untuk Gemini 3.8 (speech_metadata.style). Kolom 'style' bila diisi; bila kosong,
+    gabungan audio profile + scene + director's notes."""
+    if preset.get("style"):
+        return " ".join(preset["style"].split())
+    parts = [preset.get(k, "") for k in ("audio_profile", "scene", "directors_notes")]
+    return " ".join(" ".join(p for p in parts if p).split())
 
 
 def check_duration(duration: float, naskah: str, cfg: dict | None = None) -> str | None:
@@ -300,6 +315,8 @@ def synthesize(naskah: str, preset: dict, out_wav: Path, key: str | None = None,
     from google.genai import errors, types
 
     cfg = {**load_config(), **(cfg or {})}
+    if is_38(cfg["model"]):
+        return _synthesize_38(naskah, preset, out_wav, key, cfg)
     client, key = _client(key)
     fp = key_fingerprint(key)
     prompt = build_prompt(naskah, preset)
@@ -342,6 +359,65 @@ def synthesize(naskah: str, preset: dict, out_wav: Path, key: str | None = None,
         "tts_model": cfg["model"], "voice": preset["voice"], "duration_sec": round(duration, 2),
         "tts_sec": round(time.perf_counter() - t0, 1), "warning": check_duration(duration, naskah, cfg),
         "usage": usage_text(fp),
+    }
+
+
+def _audio_bytes(data) -> bytes:
+    import base64
+
+    if isinstance(data, (bytes, bytearray)):
+        return bytes(data)
+    return base64.b64decode(str(data))
+
+
+def _pcm_from_audio(raw: bytes, mime: str | None, rate: int | None) -> tuple[bytes, int]:
+    """WAV (RIFF) atau PCM L16 mentah -> (pcm 16-bit mono, sample rate)."""
+    if raw[:4] == b"RIFF":
+        import io
+
+        with wave.open(io.BytesIO(raw)) as w:
+            return w.readframes(w.getnframes()), w.getframerate()
+    return raw, int(rate or _rate_from_mime(mime))
+
+
+def _synthesize_38(naskah: str, preset: dict, out_wav: Path, key: str | None, cfg: dict) -> dict:
+    """Gemini 3.8 lewat API Interactions: teks = naskah saja (dibaca verbatim), arahan preset masuk
+    speech_metadata.style sehingga TIDAK ikut terucap. Tag sesaat memakai <...> (mis. <short pause>)."""
+    client, key = _client(key)
+    fp = key_fingerprint(key)
+    text = {"type": "text", "text": naskah.strip()}
+    style = build_style(preset)
+    if style:
+        text["annotations"] = [{"type": "speech_metadata", "style": style}]
+    t0 = time.perf_counter()
+    try:
+        it = client.interactions.create(
+            model=cfg["model"],
+            input=[{"type": "user_input", "content": [text]}],
+            response_format={"type": "audio"},
+            generation_config={"speech_config": [{"voice": preset["voice"]}]},
+        )
+    except Exception as e:  # noqa: BLE001  (errors API Interactions berbeda kelas dari generate_content)
+        record_usage(fp, ok=False)
+        code = getattr(e, "status_code", None) or getattr(e, "code", None)
+        if code == 429 or "RESOURCE_EXHAUSTED" in str(e):
+            body = getattr(e, "body", None)
+            details = getattr(e, "details", None) or (body if isinstance(body, dict) else {})
+            raise QuotaError(quota_message(type("E", (), {"details": details})())) from None
+        raise TTSError(f"Gemini TTS gagal ({code or '-'}): {_short(e)}") from None
+
+    audio = getattr(it, "output_audio", None)
+    if audio is None or not audio.data:
+        record_usage(fp, ok=False)
+        raise TTSError(f"Respons Gemini 3.8 tidak berisi audio (status {getattr(it, 'status', '-')}).")
+    record_usage(fp, ok=True)
+    pcm, rate = _pcm_from_audio(_audio_bytes(audio.data), getattr(audio, "mime_type", None),
+                                getattr(audio, "sample_rate", None))
+    duration = write_wav(pcm, out_wav, rate)
+    return {
+        "tts_model": cfg["model"], "voice": preset["voice"], "duration_sec": round(duration, 2),
+        "tts_sec": round(time.perf_counter() - t0, 1), "warning": check_duration(duration, naskah, cfg),
+        "usage": usage_text(fp), "style": style,
     }
 
 

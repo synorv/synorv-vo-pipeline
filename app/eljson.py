@@ -8,11 +8,11 @@ from typing import Iterable, Sequence
 
 SPEAKER = {"id": "speaker_0", "name": "Speaker 0"}
 MIN_WORD_DUR = 0.02  # detik; kata tidak boleh berdurasi 0
-_TAG_RE = re.compile(r"\[[^\[\]\n]*\]")
+_TAG_RE = re.compile(r"\[[^\[\]\n]*\]|<[^<>\n]*>")  # [tag] Gemini 3.1/2.5, <tag> Gemini 3.8
 
 
 def strip_audio_tags(naskah: str) -> str:
-    """Hapus audio tag TTS ([whispers], [pause], ...) dari teks alignment & JSON (SPEC §4.3)."""
+    """Hapus audio tag TTS ([whispers], <short pause>, ...) dari teks alignment & JSON (SPEC §4.3)."""
     return " ".join(_TAG_RE.sub(" ", naskah).split())
 
 

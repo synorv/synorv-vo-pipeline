@@ -6,6 +6,7 @@ Fungsi tanpa Gradio (list_history, save_naskah, run_align, ...) dipisah agar bis
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import os
 import re
@@ -22,10 +23,17 @@ from app import eljson, models, paths, project, settings, tts_gemini as tts, wat
 from app.paths import APP_NAME
 KEY_URL = "https://aistudio.google.com/apikey"
 AI_STUDIO_URL = "https://aistudio.google.com/generate-speech"
-TTS_MODELS = ["gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"]
+TTS_MODELS = ["gemini-3.1-flash-tts-preview", "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts",
+              "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"]
 ALIGN_MODELS = ["base", "small", "medium"]
+BRAND, BRAND_URL = "SYNORV", "https://synorv.com"
 UI_DEFAULTS = {"lan": False, "port": 7860, "history": 20}
 _PROJ_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_")
+
+
+def _choices(options: list[str], current: str | None) -> list[str]:
+    """Pilihan dropdown terkunci; nilai lama di config yang tak ada di daftar tetap ikut agar tidak error."""
+    return options + [current] if current and current not in options else list(options)
 
 
 def ui_config() -> dict:
@@ -267,7 +275,7 @@ def build(cfg_ui: dict | None = None):
                         title = gr.Textbox(label="Judul singkat (nama folder)", scale=3,
                                            placeholder="kosong = 6 kata pertama naskah")
                         preset = gr.Dropdown(preset_names, value=preset_names[0] if preset_names else None,
-                                             label="Channel / preset suara", scale=2)
+                                             label="Channel / preset suara", scale=2, filterable=False)
                     naskah = gr.Textbox(label="Naskah", lines=12,
                                         placeholder="Tempel naskah di sini …")
                     with gr.Row():
@@ -311,9 +319,12 @@ def build(cfg_ui: dict | None = None):
                 key_del = gr.Button("Hapus key")
             kmsg = gr.Markdown()
             gr.Markdown("### Umum")
-            m_tts = gr.Dropdown(TTS_MODELS, value=tcfg.get("model", TTS_MODELS[0]), allow_custom_value=True,
-                                label="Model TTS (jangan gemini-3.8-*: membaca arahan preset)")
-            m_al = gr.Dropdown(ALIGN_MODELS, value=acfg.get("model", "medium"), allow_custom_value=True,
+            cur_tts = tcfg.get("model", TTS_MODELS[0])
+            m_tts = gr.Dropdown(_choices(TTS_MODELS, cur_tts), value=cur_tts, filterable=False,
+                                label="Model TTS",
+                                info="gemini-3.8-*: arahan preset dari kolom 'Gaya bicara' (tidak ikut dibaca)")
+            cur_al = acfg.get("model", "medium")
+            m_al = gr.Dropdown(_choices(ALIGN_MODELS, cur_al), value=cur_al, filterable=False,
                                label="Model alignment (medium = akurat; small/base lebih cepat tapi kurang tepat)")
             dl_dir = gr.Textbox(value=wcfg.get("downloads_dir", ""), label="Folder Downloads",
                                 placeholder=str(watcher.downloads_dir({"downloads_dir": ""})))
@@ -333,21 +344,29 @@ def build(cfg_ui: dict | None = None):
 
         # --- Preset suara ---
         with gr.Tab("Preset suara"):
-            p_pick = gr.Dropdown(preset_names, value=preset_names[0] if preset_names else None,
-                                 label="Preset", allow_custom_value=True,
-                                 info="Ketik nama baru untuk membuat preset baru")
-            p_voice = gr.Dropdown(list(tts.VOICES), label="Voice", allow_custom_value=True)
+            is38 = tts.is_38(cur_tts)
+            with gr.Row():
+                p_pick = gr.Dropdown(preset_names, value=preset_names[0] if preset_names else None,
+                                     label="Preset", filterable=False, scale=4)
+                p_new_btn = gr.Button("➕ Preset baru", scale=1)
+            p_new = gr.Textbox(label="Nama preset baru", visible=False,
+                               placeholder="mis. Narator Santai — lalu isi kolom di bawah dan klik Simpan preset")
+            p_voice = gr.Dropdown(list(tts.VOICES), label="Voice", filterable=False)
+            p_style = gr.Textbox(label="Gaya bicara (Gemini 3.8)", lines=2, visible=is38,
+                                 placeholder="mis. hangat, tenang, tempo sedang, artikulasi jelas",
+                                 info="Arahan singkat cara bicara. Kosong = gabungan Audio profile, Scene, "
+                                      "Director's notes. Jeda/ekspresi di naskah pakai tag <short pause>, <laugh>.")
             p_prof = gr.Textbox(label="Audio profile", lines=2)
             p_scene = gr.Textbox(label="Scene", lines=2)
             p_notes = gr.Textbox(label="Director's notes", lines=3)
-            p_ctx = gr.Textbox(label="Sample context (opsional)", lines=2)
+            p_ctx = gr.Textbox(label="Sample context (opsional)", lines=2, visible=not is38)
             with gr.Row():
                 p_save = gr.Button("Simpan preset", variant="primary")
                 p_listen = gr.Button("🔈 Dengar contoh")
                 p_confirm = gr.Button("Ya, buat contoh (pakai 1 kuota)", visible=False, variant="stop")
             p_msg = gr.Markdown()
             p_audio = gr.Audio(label="Contoh suara", type="filepath", interactive=False)
-        p_fields = [p_voice, p_prof, p_scene, p_notes, p_ctx]
+        p_fields = [p_voice, p_prof, p_scene, p_notes, p_ctx, p_style]
 
         with gr.Tab("Panduan"):
             gr.Markdown(panduan_md())
@@ -356,7 +375,16 @@ def build(cfg_ui: dict | None = None):
             gr.Markdown(f"## {APP_NAME}\nAlat lokal: naskah → WAV (Gemini TTS atau Google AI Studio) → "
                         "`.wav.json` timestamp per kata, format sama dengan ElevenLabs Speech-to-Text. "
                         "Berjalan di CPU; tiap pengguna memakai API key Google miliknya sendiri.\n\n"
-                        f"Folder data: `{paths.ROOT}`  \nFolder output: `{project.output_dir()}`")
+                        f"Folder data: `{paths.ROOT}`  \nFolder output: `{project.output_dir()}`\n\n"
+                        "---\n"
+                        f"### Dibuat oleh {BRAND}\n"
+                        f"© {dt.date.today().year} {BRAND}. Hak cipta dilindungi.  \n"
+                        f"Situs: [synorv.com]({BRAND_URL})\n\n"
+                        "**Lisensi:** perangkat lunak ini milik SYNORV dan dipakai sesuai izin dari SYNORV. "
+                        "Dilarang menjual ulang atau mendistribusikan ulang tanpa izin tertulis.  \n"
+                        "Komponen pihak ketiga (Gradio, stable-ts/Whisper, google-genai, pywebview, dll.) "
+                        "tunduk pada lisensinya masing-masing. Layanan suara memakai Google Gemini dengan "
+                        "API key milik pengguna sendiri.")
 
         # ===== handler Proyek =====
         paste_btn.click(None, inputs=naskah, outputs=naskah, js=(
@@ -509,6 +537,9 @@ def build(cfg_ui: dict | None = None):
                 return f"GAGAL: {e}", key_status()
 
         set_save.click(on_set_save, [m_tts, m_al, dl_dir, out_dir, lan], [set_msg, kstat])
+        # kolom preset menyesuaikan model TTS (3.8: Gaya bicara; lainnya: Sample context)
+        m_tts.change(lambda m: (gr.update(visible=tts.is_38(m)), gr.update(visible=not tts.is_38(m))),
+                     m_tts, [p_style, p_ctx])
         set_save.click(model_status, None, mstat)
 
         def on_m_dl(progress=gr.Progress()):
@@ -526,26 +557,28 @@ def build(cfg_ui: dict | None = None):
             try:
                 p = tts.load_preset(name)
             except tts.TTSError:
-                return (gr.skip(),) * 5 + (None,)
+                return (gr.skip(),) * len(tts.PRESET_FIELDS) + (None,)
             cached = tts.cached_sample(name, p)
-            return (p["voice"], p["audio_profile"], p["scene"], p["directors_notes"], p["sample_context"],
-                    str(cached) if cached else None)
+            return tuple(p[k] for k in tts.PRESET_FIELDS) + (str(cached) if cached else None,)
 
         p_pick.change(on_p_pick, p_pick, p_fields + [p_audio])
 
         def _preset_from(*vals) -> dict:
             return dict(zip(tts.PRESET_FIELDS, (str(v or "").strip() for v in vals)))
 
-        def on_p_save(name, *vals):
+        p_new_btn.click(lambda: gr.update(visible=True, value=""), None, p_new)
+
+        def on_p_save(name, new_name, *vals):
             p = _preset_from(*vals)
-            if not (name or "").strip() or not p["voice"]:
-                return "Isi nama preset dan voice.", gr.skip(), gr.skip(), gr.skip()
+            name = (new_name or "").strip() or (name or "").strip()
+            if not name or not p["voice"]:
+                return "Isi nama preset dan voice.", gr.skip(), gr.skip(), gr.skip(), gr.skip()
             path = tts.save_preset(name, p)
             names = tts.list_presets()
             return (f"Tersimpan: `{path.name}`", gr.update(choices=names, value=path.stem),
-                    gr.update(choices=names), gr.skip())
+                    gr.update(choices=names), gr.skip(), gr.update(visible=False, value=""))
 
-        p_save.click(on_p_save, [p_pick] + p_fields, [p_msg, p_pick, preset, p_audio])
+        p_save.click(on_p_save, [p_pick, p_new] + p_fields, [p_msg, p_pick, preset, p_audio, p_new])
 
         def on_p_listen(name, *vals):
             p = _preset_from(*vals)

@@ -69,7 +69,7 @@ Kalau salah, klik **🎙 Buat audio** lagi.
 | Tes key | Mengecek key tanpa memakai kuota. |
 | Hapus key | Menghapus key dari laptop ini. |
 | Pemakaian dari aplikasi ini | Jumlah permintaan suara dari aplikasi ini pada hari itu (bukan angka resmi Google). |
-| Model TTS | Model suara Gemini. |
+| Model TTS | Model suara Gemini (dipilih dari daftar, tidak bisa diketik). **gemini-3.1-flash-tts-preview** = bawaan. **gemini-3.8-flash-tts / 3.8-flash-lite-tts** = model baru; arahan gaya diambil dari kolom *Gaya bicara* di preset. |
 | Model alignment | Model penghitung waktu kata. **medium** paling akurat. small/base lebih cepat tapi kurang tepat. |
 | Folder Downloads | Folder yang dipantau saat cara B. Kosong = Downloads Windows. |
 | Folder output | Tempat semua proyek disimpan. |
@@ -81,12 +81,14 @@ Kalau salah, klik **🎙 Buat audio** lagi.
 
 | Tombol / bagian | Fungsi |
 |---|---|
-| Preset | Pilih preset untuk diubah, atau ketik nama baru untuk membuat preset baru. |
+| Preset | Pilih preset untuk diubah (dipilih dari daftar, tidak bisa diketik). |
+| ➕ Preset baru | Memunculkan kolom *Nama preset baru*. Isi nama + kolom lain, lalu **Simpan preset**. |
 | Voice | Suara bawaan Gemini (mis. Kore, Puck). |
 | Audio profile | Siapa yang berbicara (karakter, usia, warna suara). |
 | Scene | Suasana rekaman. |
 | Director's notes | Arahan cara bicara: tempo, intonasi, jeda, emosi. |
-| Sample context | Opsional: contoh kalimat/konteks tambahan. |
+| Sample context | Opsional: contoh kalimat/konteks tambahan (model 3.1/2.5). |
+| Gaya bicara (Gemini 3.8) | Muncul bila Model TTS = gemini-3.8-*. Arahan singkat cara bicara. Kosong = gabungan Audio profile, Scene, Director's notes. Jeda/ekspresi di naskah 3.8 memakai tag `<short pause>`, `<laugh>`, `<sigh>` (bukan `[...]`). |
 | Simpan preset | Menyimpan perubahan preset. |
 | 🔈 Dengar contoh | Memutar contoh suara preset. Kalau belum ada, minta konfirmasi dulu karena memakai 1 kuota. |
 
