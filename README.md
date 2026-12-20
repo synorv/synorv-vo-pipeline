@@ -1,49 +1,76 @@
 # VO Pipeline
 
-Aplikasi desktop lokal (Windows, CPU saja) untuk mengubah **naskah** menjadi **`audio.wav` + `audio.wav.json`**.
-JSON-nya berisi timestamp per kata dengan format yang sama persis dengan Speech-to-Text ElevenLabs, jadi bisa
-langsung dipakai di alur kerja yang sudah ada.
+Aplikasi Windows untuk membuat voice-over dari naskah, lengkap dengan timestamp per kata.
 
-Audio bisa dibuat dengan dua cara:
-- **Otomatis (Gemini TTS)**: memakai API key Google AI Studio milik Anda sendiri (gratis, ada batas harian).
-- **Manual (Google AI Studio)**: buat suara di browser, klik unduh; aplikasi mengambil file dari folder
-  Downloads dan membuat JSON-nya. Mode ini tidak butuh API key.
+Tempel naskah, klik satu tombol, dan Anda mendapat dua file: audio `.wav` dan `.wav.json` berisi waktu
+mulai dan selesai setiap kata. Format JSON-nya sama dengan hasil Speech-to-Text ElevenLabs, jadi bisa
+langsung dipakai untuk subtitle, animasi teks, atau alur edit video yang sudah memakai format itu.
 
-## Pasang (pengguna)
+Dibuat oleh [SYNORV](https://synorv.com).
 
-1. Jalankan `VO-Pipeline-Setup-x.y.z.exe`. Tidak butuh hak admin dan **tidak butuh Python**.
-   Jika muncul *Windows protected your PC*, klik **More info → Run anyway** (installer belum ditandatangani).
-2. Buka **VO Pipeline** dari menu Start atau desktop. Aplikasi terbuka di jendelanya sendiri.
-   Tutup jendela untuk keluar.
-3. Tab **Pengaturan**:
-   - Tempel API key dari <https://aistudio.google.com/apikey>, klik **Simpan key** lalu **Tes key**.
+**[Unduh versi terbaru](https://github.com/synorv/synorv-vo-pipeline/releases/latest)**
+
+## Kenapa dibuat
+
+Membuat voice-over untuk video pendek biasanya butuh beberapa aplikasi: satu untuk membuat suara, satu
+lagi untuk mendapatkan timestamp, lalu file-filenya dirapikan manual. VO Pipeline menggabungkan semuanya
+di satu jendela, berjalan di laptop sendiri, dan tidak butuh langganan.
+
+## Yang bisa dilakukan
+
+- Membuat suara dari naskah dengan Gemini TTS, memakai API key Google AI Studio milik Anda (ada kuota gratis harian).
+- Atau tanpa API key: buat suara di Google AI Studio lewat browser, unduh, dan aplikasi otomatis mengambil
+  filenya dari folder Downloads.
+- Menghitung timestamp per kata di laptop sendiri (CPU, tanpa GPU), tanpa mengirim audio ke mana pun.
+- Ekspor subtitle `.srt` per kalimat.
+- Preset suara untuk beberapa gaya bicara, bisa didengar contohnya dulu.
+- Bisa dibuka dari HP lewat WiFi yang sama.
+
+## Kebutuhan
+
+- Windows 10 atau 11, 64-bit
+- RAM 8 GB atau lebih (disarankan)
+- Ruang disk sekitar 4 GB, untuk aplikasi dan model
+- Internet saat pertama kali (unduh model) dan saat membuat suara dengan Gemini
+
+Tidak perlu memasang Python.
+
+## Cara pasang
+
+1. Unduh `VO-Pipeline-Setup-x.y.z.exe` dari halaman [Releases](https://github.com/synorv/synorv-vo-pipeline/releases/latest),
+   lalu jalankan. Tidak perlu hak admin.
+2. Kalau muncul *Windows protected your PC*, klik **More info**, lalu **Run anyway**. Peringatan ini muncul
+   karena installer belum punya tanda tangan digital.
+3. Buka **VO Pipeline** dari menu Start.
+4. Di tab **Pengaturan**:
+   - Tempel API key dari <https://aistudio.google.com/apikey>, klik **Simpan key**, lalu **Tes key**.
      Key disimpan di Windows Credential Manager, tidak pernah ditulis ke file.
-   - **Unduh model sekarang** (sekali saja, ±1,5 GB untuk model `medium`, ada progress bar). Jika dilewati,
-     model diunduh otomatis saat timestamp pertama dibuat. Setelah itu aplikasi bisa dipakai offline
-     (kecuali pembuatan audio Gemini).
+   - Klik **Unduh model sekarang** (sekitar 1,5 GB, cukup sekali). Setelah itu pembuatan timestamp
+     bisa berjalan offline.
 
-Kebutuhan: Windows 10/11 64-bit, RAM ≥ 8 GB disarankan, ruang disk ±4 GB (aplikasi + model).
+## Cara pakai
 
-## Pakai
+1. Buka tab **Proyek**, isi judul, lalu tempel naskah.
+2. Klik **Buat audio (Gemini)**. Suara dibuat, lalu timestamp langsung menyusul.
+   Kalau tidak memakai API key, klik **Tunggu dari AI Studio**, buat suara di AI Studio, lalu unduh.
+3. Hasilnya ada di `Documents\VO Pipeline\<tanggal>_<judul>\`:
+   `naskah.txt`, `<judul>.wav`, `<judul>.wav.json`, dan `meta.json`.
+   File `.srt` bisa dibuat lewat tombol **Ekspor .srt**.
 
-1. Tab **Proyek**: isi judul, tempel naskah.
-2. Klik **🎙 Buat audio (Gemini)** — audio lalu timestamp dibuat otomatis.
-   Atau **⏬ Tunggu dari AI Studio**, buat suara di AI Studio, unduh; JSON muncul otomatis.
-3. Hasil ada di `Documents\VO Pipeline\<tanggal>_<judul>\`: `naskah.txt`, `<judul>.wav`,
-   `<judul>.wav.json`, `meta.json` (opsional `.srt` lewat **📝 Ekspor .srt**).
-4. Tab **Preset suara**: atur voice/arahan dan **🔈 Dengar contoh** (memakai 1 kuota, ada konfirmasi).
+Kalau muncul peringatan **Periksa audio**, artinya durasi suara tidak wajar dibanding panjang naskah.
+Dengarkan dulu. Kalau ternyata benar, klik **Buat timestamp**. Kalau salah, buat audionya lagi.
 
-Jika muncul **⚠ Periksa audio** (durasi tidak wajar), dengarkan dulu; bila benar klik
-**⏱ Buat timestamp**, bila salah buat audio lagi.
+Panduan lengkap tiap tombol ada di tab **Panduan** di dalam aplikasi.
 
-## Buka dari HP (WiFi yang sama)
+## Membuka dari HP
 
-1. Jalankan shortcut **VO Pipeline (bisa dibuka dari HP)**, atau centang *Bisa dibuka dari HP*
-   di Pengaturan lalu buka ulang aplikasi.
-2. Saat pertama, Windows Firewall bertanya: izinkan untuk jaringan **Private**. Pastikan profil WiFi rumah
-   di Windows diset *Private*, bukan *Public*.
-3. Alamat untuk HP tertulis di tab Pengaturan, mis. `http://192.168.1.10:7860`.
-   Laptop harus tetap menyala dan aplikasi terbuka. Jangan aktifkan di WiFi umum: tidak ada login.
+1. Jalankan shortcut **VO Pipeline (bisa dibuka dari HP)**, atau centang *Bisa dibuka dari HP* di
+   Pengaturan lalu buka ulang aplikasinya.
+2. Saat Windows Firewall bertanya, izinkan untuk jaringan **Private**.
+3. Buka alamat yang tertulis di tab Pengaturan (misalnya `http://192.168.1.10:7860`) dari browser HP.
+
+Laptop harus tetap menyala dengan aplikasi terbuka. Jangan aktifkan fitur ini di WiFi umum, karena
+tidak ada login.
 
 ## Letak data
 
@@ -54,30 +81,34 @@ Jika muncul **⚠ Periksa audio** (durasi tidak wajar), dengarkan dulu; bila ben
 | API key | Windows Credential Manager (`vo-pipeline`) |
 | Program | `%LOCALAPPDATA%\Programs\VO Pipeline\` |
 
-Uninstall tidak menghapus hasil, pengaturan, model, maupun key.
+Uninstall tidak menghapus hasil proyek, pengaturan, model, maupun API key.
 
-## Masalah umum
+## Kalau ada masalah
 
-- **Unduh model gagal**: periksa internet lalu klik *Unduh model sekarang* lagi (dilanjutkan dari yang ada).
-- **Aplikasi tidak terbuka / tertutup sendiri**: lihat `%LOCALAPPDATA%\VO Pipeline\log.txt`.
-- **Kuota habis**: pakai mode AI Studio, atau tunggu reset (tengah malam waktu Pacific).
+- **Unduh model gagal**: cek koneksi internet, lalu klik *Unduh model sekarang* lagi. Unduhan dilanjutkan
+  dari bagian yang sudah ada.
+- **Aplikasi tidak terbuka atau tertutup sendiri**: lihat isi `%LOCALAPPDATA%\VO Pipeline\log.txt`.
+- **Kuota Gemini habis**: pakai cara AI Studio manual, atau tunggu kuota direset (tengah malam waktu Pacific).
 
-## Pengembang
+Masih bermasalah? Buka [Issues](https://github.com/synorv/synorv-vo-pipeline/issues) atau kirim email ke
+hello@synorv.com.
+
+## Menjalankan dari kode sumber
+
+Butuh Python 3.11.
 
 ```
 py -3.11 -m venv .venv
 .venv\Scripts\pip install torch --index-url https://download.pytorch.org/whl/cpu
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m pytest -q          # -m "not slow" untuk melewati uji model Whisper
-run.bat                                    # aplikasi berjendela (pertama kali membuat .venv)
-.venv\Scripts\python -m app.ui             # mode browser untuk pengembangan
-.venv\Scripts\python -m app.models         # unduh model alignment di depan
+run.bat
 ```
 
-**Membuat installer**: `.venv\Scripts\pip install -r requirements-build.txt`, pasang
-[Inno Setup 6](https://jrsoftware.org/isdl.php), lalu `build.bat` →
-`dist\VO-Pipeline-Setup-1.0.0.exe`. Tanpa Inno Setup, folder `dist\VO Pipeline\` tetap
-bisa di-zip dan dijalankan langsung.
+Tes: `.venv\Scripts\python -m pytest -q -m "not slow"`
 
-Lisensi pihak ketiga: stable-ts & Whisper (MIT), faster-whisper (MIT), Gradio (Apache-2.0),
-PyTorch (BSD), google-genai (Apache-2.0).
+Membuat installer: pasang `requirements-build.txt` dan [Inno Setup](https://jrsoftware.org/isdl.php),
+lalu jalankan `build.bat`. Hasilnya ada di folder `dist\`.
+
+## Pustaka yang dipakai
+
+stable-ts dan Whisper (MIT), faster-whisper (MIT), Gradio (Apache-2.0), PyTorch (BSD), google-genai (Apache-2.0).
